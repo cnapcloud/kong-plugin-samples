@@ -1,0 +1,36 @@
+name: jwt-session  # 다른 예제와 컨테이너/네트워크 분리
+
+services:
+  httpbin:
+    image: kong/httpbin
+
+  # JWKS 서버: 공개키(jwks.json)를 정적으로 서빙한다.
+  # 디렉터리는 `make jwks`(수동 확인) 또는 test.sh(JWKS_DIR=임시 디렉터리)가 만든다.
+  # create_host_path: false 라서 디렉터리가 없으면 빈 디렉터리를 몰래 만들지 않고 compose 가 실패한다.
+  jwks:
+    image: nginx:alpine
+    volumes:
+      - type: bind
+        source: ${JWKS_DIR:-./.jwks}
+        target: /usr/share/nginx/html
+        read_only: true
+        bind:
+          create_host_path: false
+
+  kong:
+    image: jwt-session-kong:0.1.0
+    environment:
+      KONG_DATABASE: "off"
+      KONG_DECLARATIVE_CONFIG: /kong/kong.yml
+      KONG_PROXY_LISTEN: 0.0.0.0:8000
+      KONG_ADMIN_LISTEN: 0.0.0.0:8001
+      KONG_LOG_LEVEL: info
+    volumes:
+      - ./kong.yml:/kong/kong.yml:ro
+    ports:
+      # 플러그인마다 호스트 포트를 달리 쓴다 (hello-header 18000, jwt-session 28000, userinfo-session 38000)
+      - "28000:8000"
+      - "28001:8001"
+    depends_on:
+      - httpbin
+      - jwks

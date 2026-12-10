@@ -1,0 +1,4 @@
+# 테스트용 개인키와 JWKS (gen-jwks.sh 가 만든다)
+.keys/
+.jwks/
+dist/

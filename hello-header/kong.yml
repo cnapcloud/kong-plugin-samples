@@ -1,0 +1,15 @@
+_format_version: "3.0"
+
+services:
+  - name: httpbin
+    url: http://httpbin:80
+    routes:
+      - name: anything
+        paths:
+          - /anything
+        # httpbin 의 /anything 으로 그대로 전달 (기본값 true 면 경로가 잘려 / 로 간다)
+        strip_path: false
+    plugins:
+      - name: hello-header
+        config:
+          message: from-kong

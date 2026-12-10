@@ -1,0 +1,6 @@
+dist
+Makefile
+docker-compose.yml
+kong.yml
+.jwks
+.keys

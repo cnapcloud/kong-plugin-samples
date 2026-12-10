@@ -1,0 +1,28 @@
+_format_version: "3.0"
+
+# 주의: session_secret 값은 통합테스트 전용이다. 실제 환경에서는 쓰지 말 것.
+services:
+  - name: httpbin
+    url: http://httpbin:80
+    routes:
+      - name: anything
+        paths:
+          - /anything
+        strip_path: false
+        plugins:
+          - name: userinfo-session
+            config:
+              userinfo_url: http://idp:80/userinfo
+              session_secret: itest-session-secret
+      # 세션 만료 확인용: 수명 2초. /short/anything -> upstream /anything
+      - name: anything-short
+        paths:
+          - /short
+        strip_path: true
+        plugins:
+          - name: userinfo-session
+            config:
+              userinfo_url: http://idp:80/userinfo
+              session_secret: itest-session-secret
+              cookie_name: userinfo_session_short
+              session_ttl: 2

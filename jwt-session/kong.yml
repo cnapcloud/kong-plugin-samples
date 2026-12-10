@@ -1,0 +1,44 @@
+_format_version: "3.0"
+
+# 주의: secret 값은 통합테스트 전용이다. 실제 환경에서는 쓰지 말 것.
+services:
+  - name: httpbin
+    url: http://httpbin:80
+    routes:
+      # 세션 + JWT 만 확인하는 경로
+      - name: anything
+        paths:
+          - /anything
+        strip_path: false
+        plugins:
+          - name: jwt-session
+            config:
+              secret: itest-jwt-secret
+              session_secret: itest-session-secret
+      # 최초 로그인 시 userinfo 를 함께 가져오는 경로
+      # httpbin 의 /bearer 는 Authorization: Bearer 가 있으면 200, 없으면 401 이라 가짜 userinfo 로 쓴다.
+      - name: anything-userinfo
+        paths:
+          - /userinfo
+        # /userinfo/anything -> upstream /anything
+        strip_path: true
+        plugins:
+          - name: jwt-session
+            config:
+              secret: itest-jwt-secret
+              session_secret: itest-session-secret
+              cookie_name: jwt_session_ui
+              userinfo_url: http://httpbin:80/bearer
+      # RS256 + JWKS 경로. 키 로테이션을 빨리 확인하려고 쿨다운을 1초로 낮춘다.
+      # /rs/anything -> upstream /anything
+      - name: anything-rs
+        paths:
+          - /rs
+        strip_path: true
+        plugins:
+          - name: jwt-session
+            config:
+              jwks_uri: http://jwks:80/jwks.json
+              jwks_refresh_cooldown: 1
+              session_secret: itest-session-secret
+              cookie_name: jwt_session_rs
